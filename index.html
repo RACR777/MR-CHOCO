@@ -1,208 +1,143 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mr. Choco - Ventas</title>
 <style>
-body{font-family:Arial;background:#FFF7ED;margin:0;padding:15px}
-.logo-wrap{text-align:center;margin-bottom:5px}
-.logo-wrap img{width:150px;max-width:60%;border-radius:20px}
-h1{color:#D61B78;text-align:center;margin:5px 0}
-.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px #0001;margin-bottom:12px}
-label{font-weight:bold;display:block;margin-top:10px}
-select,input{width:100%;padding:13px;font-size:17px;border-radius:10px;border:1px solid #ddd;margin-top:5px;box-sizing:border-box}
-button{width:100%;padding:14px;border:0;border-radius:12px;font-size:17px;font-weight:bold;margin-top:12px;cursor:pointer}
-.btn-vender{background:#D61B78;color:#fff}
-.btn-gasto{background:#3B1E12;color:#fff}
-.btn-reporte{background:#0F766E;color:#fff}
-.btn-borrar{background:#FEE2E2;color:#991B1B}
-.btn-img{background:#D61B78;color:#fff}
-.btn-pdf{background:#DC2626;color:#fff}
-.btn-share{background:#25D366;color:#fff}
-.total{font-size:24px;text-align:center;font-weight:bold;color:#D61B78;margin:10px 0}
-.item{padding:10px 0;border-bottom:1px solid #eee;font-size:15px}
-.small{color:#666;font-size:13px}
-.caja-final{background:#3B1E12;color:#fff;border-radius:16px;padding:16px;text-align:center;font-size:22px;font-weight:bold}
-.mini{width:auto !important;padding:6px 10px !important;font-size:13px !important;margin-top:6px !important;margin-right:5px}
-.btn-edit{background:#FEF3C7;color:#92400E}
-.btn-del{background:#FEE2E2;color:#991B1B}
-.editando{background:#FEF9C3 !important;border:2px solid #F59E0B}
-#reporteCaptura{background:#FFF7ED;padding:12px;border-radius:16px}
+*{box-sizing:border-box} body{font-family:Arial,sans-serif;background:#fff8ee;margin:0;padding:12px}
+.header{text-align:center} .header img{width:150px;border-radius:15px}
+h1{color:#4a2300;margin:5px 0} .fecha{color:#888}
+.card{background:#fff;border:2px solid #f0d9b5;border-radius:15px;padding:15px;margin:12px 0}
+label{font-weight:bold;display:block;margin-top:10px} input,select{width:100%;padding:12px;margin-top:5px;border:1px solid #ddd;border-radius:10px;font-size:16px}
+button{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:bold;margin-top:12px;cursor:pointer}
+.btn-venta{background:#4a2300;color:white} .btn-gasto{background:#ff8c00;color:white}
+.btn-cerrar{background:#1a7a2e;color:white} .btn-historial{background:#fff;border:2px solid #4a2300;color:#4a2300}
+.total{font-size:22px;text-align:center;font-weight:bold}
+.dia{background:#fffbe8;border:1px solid #f0d9b5;border-radius:10px;padding:10px;margin-top:10px}
+.tabs{display:flex;gap:8px} .tabs button{flex:1;background:#eee;color:#333}
+.tabs button.activo{background:#4a2300;color:white}
+.oculto{display:none}
 </style>
 </head>
 <body>
-<div class="logo-wrap"><img src="logo.png" alt="Mr. Choco"></div>
+<div class="header">
+<img src="logo.png">
 <h1>Mr. Choco - Ventas</h1>
-<p style="text-align:center;color:#666;margin:0" id="fechaHoy"></p>
+<div class="fecha" id="fechaHoy"></div>
+</div>
 
-<div class="card" id="cardVenta">
-<b>🧾 VENTA</b> <span id="txtEditandoVenta" style="color:#D97706;font-size:13px;display:none">- Estás editando, guarda para corregir</span>
+<div class="tabs">
+<button id="tabHoy" class="activo" onclick="mostrar('hoy')">HOY</button>
+<button id="tabHist" onclick="mostrar('hist')">HISTÓRICO</button>
+</div>
+
+<div id="vistaHoy">
+<div class="card">
+<h3>🧋 VENTA</h3>
 <label>Producto</label>
-<select id="producto" onchange="cambiarPrecio()"><option value="">-- Elige producto --</option></select>
-<label>Precio (puedes cambiarlo si hay error)</label><input id="precio" type="number" step="0.01">
-<label>Cantidad</label><input id="cantidad" type="number" value="1" min="1" oninput="calcTotal()">
-<label>¿Cómo pagó?</label>
-<select id="pago"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select>
-<div class="total" id="totalTxt">Total: $0.00</div>
-<button class="btn-vender" id="btnGuardarVenta" onclick="guardarVenta()">+ GUARDAR VENTA</button>
-<button class="btn-borrar" id="btnCancelarVenta" style="display:none" onclick="cancelarEdicionVenta()">Cancelar edición</button>
-</div>
-
-<div class="card" id="cardGasto">
-<b style="color:#B91C1C">💸 GASTOS DEL DÍA</b> <span id="txtEditandoGasto" style="color:#D97706;font-size:13px;display:none">- Estás editando, guarda para corregir</span>
-<label>¿Qué gastaste?</label>
-<select id="gastoTipo" onchange="cambioGasto()">
-<option value="Fardo de 12 sodas">Fardo de 12 sodas - $12.00</option>
-<option value="Fardo de 24 sodas">Fardo de 24 sodas - $24.00</option>
-<option value="50 libras de Hielo">50 libras de Hielo - $7.50</option>
-<option value="Alimentación">Alimentación - Monto abierto</option>
-<option value="Otro">✏️ Otro / Escribir manual...</option>
+<select id="prod">
+<option>Choco Frío - $1.00</option>
+<option>Choco Caliente - $1.00</option>
+<option>Choco con Galleta - $1.50</option>
+<option>Choco Grande - $2.00</option>
+<option>Otro - $1.00</option>
 </select>
-<div id="cajaManual" style="display:none">
-<label>Escribe tu gasto manual</label>
-<input id="gastoManual" placeholder="Ej: Se quebró un vaso, propina, etc.">
-</div>
-<label>¿Cuánto gastaste? (puedes cambiarlo)</label>
-<input id="gastoMonto" type="number" placeholder="Escribe el monto" step="0.01">
-<button class="btn-gasto" id="btnGuardarGasto" onclick="guardarGasto()">+ GUARDAR GASTO</button>
-<button class="btn-borrar" id="btnCancelarGasto" style="display:none" onclick="cancelarEdicionGasto()">Cancelar edición</button>
-<div id="listaGastos" style="margin-top:10px"></div>
+<label>Cantidad</label>
+<input type="number" id="cant" value="1" min="1">
+<button class="btn-venta" onclick="agregarVenta()">+ GUARDAR VENTA</button>
+<div id="listaVentas"></div>
 </div>
 
 <div class="card">
-<b>Hoy: Vendido <span id="totalDia">$0.00</span> | Gastado <span id="totalGastosTxt" style="color:#B91C1C">$0.00</span></b>
-<div id="lista"></div>
-<div id="cobro" style="margin-top:10px"></div>
-<div class="caja-final" id="efectivoQuedo" style="margin-top:12px"></div>
-<button class="btn-reporte" onclick="verReporte()">📸 GENERAR REPORTE</button>
-<button class="btn-borrar" onclick="borrarDia()">🗑️ Cerrar Día / Borrar todo</button>
+<h3>💸 GASTOS DEL DÍA</h3>
+<label>¿Qué gastaste?</label>
+<input id="descGasto" placeholder="Ej: Leche, hielo, vasos">
+<label>¿Cuánto?</label>
+<input type="number" id="montoGasto" placeholder="0.00">
+<button class="btn-gasto" onclick="agregarGasto()">+ GUARDAR GASTO</button>
+<div id="listaGastos"></div>
 </div>
 
-<div id="reporte" style="display:none">
-<div id="reporteCaptura"></div>
-<button class="btn-img" onclick="descargarImagen()">📸 Descargar como IMAGEN</button>
-<button class="btn-pdf" onclick="descargarPDF()">📄 Descargar como PDF</button>
-<button class="btn-share" onclick="compartirReporte()">📤 Compartir por WhatsApp / Correo</button>
-<p style="text-align:center;color:#666;font-size:13px">Si corregiste algo, vuelve a darle GENERAR REPORTE y descarga de nuevo</p>
+<div class="card">
+<div class="total" id="resumen">Ventas: $0.00 | Gastos: $0.00 | Ganancia: $0.00</div>
+<button class="btn-cerrar" onclick="cerrarDia()">✅ CERRAR DÍA Y GUARDAR EN HISTÓRICO</button>
+<p style="text-align:center;font-size:13px;color:#666">Esto guarda HOY en el Histórico y empieza mañana en $0. No borra nada.</p>
+</div>
+</div>
+
+<div id="vistaHist" class="oculto">
+<div class="card">
+<h3>📚 HISTÓRICO DE DÍAS - Separado por día</h3>
+<div id="listaHistorico"></div>
+<button class="btn-historial" onclick="if(confirm('¿Seguro que quieres borrar TODO el histórico?')){localStorage.removeItem('mr_historico');verHistorico();}">🗑️ Borrar todo el histórico (Solo si quieres)</button>
+</div>
 </div>
 
 <script>
-const PRODUCTOS=[["Agua",1.50],["Soda",2.00],["Flan",2.50],["Gelatina",2.50],["Chamoyada",4.50],["Frozen",4.00],["Chocobananos",2.00],["Pinchos",2.50],["Mangoneada",2.50],["Mango nieve",4.00],["Fresas con crema",5.00],["Taro con buba",5.00],["Minuta especial",4.00],["Minuta tradicional",3.00]];
-const GASTOS_PRECIOS={"Fardo de 12 sodas":12.00,"Fardo de 24 sodas":24.00,"50 libras de Hielo":7.50,"Alimentación":null};
-let ventas=JSON.parse(localStorage.getItem('ventas_v3')||'[]');
-let gastos=JSON.parse(localStorage.getItem('gastos_v3')||'[]');
-let editVentaIndex=-1, editGastoIndex=-1;
-const sel=document.getElementById('producto');
-PRODUCTOS.forEach(p=>{let o=document.createElement('option');o.value=p[0];o.text=p[0]+' - $'+p[1].toFixed(2);sel.appendChild(o);});
-function cambiarPrecio(){let pr=PRODUCTOS.find(p=>p[0]==sel.value);if(pr && editVentaIndex==-1){document.getElementById('precio').value=pr[1].toFixed(2);} calcTotal();}
-function calcTotal(){let pr=parseFloat(document.getElementById('precio').value||0);let c=parseInt(document.getElementById('cantidad').value||1);document.getElementById('totalTxt').innerText='Total: $'+(pr*c).toFixed(2);}
-function cambioGasto(){
-  let v=document.getElementById('gastoTipo').value;
-  let esManual=(v=='Otro');
-  document.getElementById('cajaManual').style.display=esManual?'block':'none';
-  if(esManual){ if(editGastoIndex==-1) document.getElementById('gastoMonto').value=''; }
-  else if(GASTOS_PRECIOS[v]==null){ if(editGastoIndex==-1) document.getElementById('gastoMonto').value=''; document.getElementById('gastoMonto').placeholder='Escribe cuánto gastaste en comida'; }
-  else { if(editGastoIndex==-1) document.getElementById('gastoMonto').value=GASTOS_PRECIOS[v].toFixed(2); }
+function hoyKey(){let d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function fechaBonita(){let d=new Date();return d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+document.getElementById('fechaHoy').innerText=fechaBonita();
+let datos=JSON.parse(localStorage.getItem('mr_hoy')||'{"key":"","ventas":[],"gastos":[]}');
+if(datos.key!==hoyKey()){datos={key:hoyKey(),ventas:[],gastos:[]};}
+function guardar(){localStorage.setItem('mr_hoy',JSON.stringify(datos));render();}
+function agregarVenta(){
+let prod=document.getElementById('prod').value;
+let precio=parseFloat(prod.split('$')[1])||1;
+let cant=parseInt(document.getElementById('cant').value)||1;
+datos.ventas.push({prod,precio,cant,total:precio*cant});
+guardar();
 }
-function guardarVenta(){
-  let prod=sel.value; if(!prod){alert('Elige producto');return;}
-  let pr=parseFloat(document.getElementById('precio').value); let cant=parseInt(document.getElementById('cantidad').value||1);
-  let pago=document.getElementById('pago').value; let ahora=new Date();
-  let dato={prod,pr,cant,total:pr*cant,pago,fechaHora:ahora.toLocaleDateString('es-SV')+' - '+ahora.toLocaleTimeString('es-SV',{hour:'numeric',minute:'2-digit'})};
-  if(editVentaIndex>=0){ ventas[editVentaIndex]=dato; alert('Venta corregida ✅'); } else { ventas.push(dato); alert('Venta guardada'); }
-  localStorage.setItem('ventas_v3',JSON.stringify(ventas)); cancelarEdicionVenta(); mostrar();
+function agregarGasto(){
+let desc=document.getElementById('descGasto').value||'Gasto';
+let monto=parseFloat(document.getElementById('montoGasto').value)||0;
+if(monto<=0){alert('Pon el monto del gasto');return;}
+datos.gastos.push({desc,monto});
+document.getElementById('descGasto').value='';document.getElementById('montoGasto').value='';
+guardar();
 }
-function cancelarEdicionVenta(){ editVentaIndex=-1; document.getElementById('cantidad').value=1; document.getElementById('precio').value=''; sel.value=''; document.getElementById('btnGuardarVenta').innerText='+ GUARDAR VENTA'; document.getElementById('btnCancelarVenta').style.display='none'; document.getElementById('txtEditandoVenta').style.display='none'; document.getElementById('cardVenta').classList.remove('editando'); calcTotal(); }
-function editarVenta(i){
-  let v=ventas[i]; editVentaIndex=i;
-  sel.value=v.prod; document.getElementById('precio').value=v.pr.toFixed(2); document.getElementById('cantidad').value=v.cant; document.getElementById('pago').value=v.pago;
-  document.getElementById('btnGuardarVenta').innerText='💾 GUARDAR CORRECCIÓN'; document.getElementById('btnCancelarVenta').style.display='block'; document.getElementById('txtEditandoVenta').style.display='inline'; document.getElementById('cardVenta').classList.add('editando'); calcTotal();
-  document.getElementById('cardVenta').scrollIntoView({behavior:'smooth'});
+function render(){
+let lv=document.getElementById('listaVentas');lv.innerHTML='';
+let tv=0;datos.ventas.forEach((v,i)=>{tv+=v.total;lv.innerHTML+=`<div>${v.cant} x ${v.prod} = $${v.total.toFixed(2)} <button onclick="borrarVenta(${i})" style="width:auto;padding:4px 8px;background:red;color:white">X</button></div>`;});
+let lg=document.getElementById('listaGastos');lg.innerHTML='';
+let tg=0;datos.gastos.forEach((g,i)=>{tg+=g.monto;lg.innerHTML+=`<div>${g.desc} = $${g.monto.toFixed(2)} <button onclick="borrarGasto(${i})" style="width:auto;padding:4px 8px;background:red;color:white">X</button></div>`;});
+document.getElementById('resumen').innerText=`Ventas: $${tv.toFixed(2)} | Gastos: $${tg.toFixed(2)} | Ganancia: $${(tv-tg).toFixed(2)}`;
 }
-function borrarVenta(i){ if(confirm('¿Borrar esta venta? '+ventas[i].prod+' $'+ventas[i].total.toFixed(2))){ ventas.splice(i,1); localStorage.setItem('ventas_v3',JSON.stringify(ventas)); mostrar(); } }
-function guardarGasto(){
-  let tipo=document.getElementById('gastoTipo').value;
-  let nombre = tipo=='Otro' ? document.getElementById('gastoManual').value.trim() : tipo;
-  let monto=parseFloat(document.getElementById('gastoMonto').value||0);
-  if(!nombre){alert('Escribe el gasto manual');return;}
-  if(!monto||monto<=0){alert('Pon cuánto gastaste');return;}
-  let dato={nombre,monto};
-  if(editGastoIndex>=0){ gastos[editGastoIndex]=dato; alert('Gasto corregido ✅'); } else { gastos.push(dato); alert('Gasto guardado: '+nombre+' $'+monto.toFixed(2)); }
-  localStorage.setItem('gastos_v3',JSON.stringify(gastos)); cancelarEdicionGasto(); mostrar();
+function borrarVenta(i){datos.ventas.splice(i,1);guardar();}
+function borrarGasto(i){datos.gastos.splice(i,1);guardar();}
+function cerrarDia(){
+let tv=datos.ventas.reduce((a,v)=>a+v.total,0);
+let tg=datos.gastos.reduce((a,g)=>a+g.monto,0);
+if(tv==0 && tg==0){alert('Hoy no hay nada para guardar');return;}
+if(!confirm(`¿Cerrar el día de hoy?\nVentas $${tv.toFixed(2)}\nGastos $${tg.toFixed(2)}\nGanancia $${(tv-tg).toFixed(2)}\nSe guardará en Histórico.`))return;
+let hist=JSON.parse(localStorage.getItem('mr_historico')||'[]');
+hist.unshift({fecha:fechaBonita(),key:hoyKey(),ventas:tv,gastos:tg,ganancia:tv-tg,detalleVentas:datos.ventas,detalleGastos:datos.gastos});
+localStorage.setItem('mr_historico',JSON.stringify(hist));
+datos={key:hoyKey(),ventas:[],gastos:[]};guardar();
+alert('¡Día guardado en Histórico! Ya puedes empezar mañana.');
+mostrar('hist');
 }
-function cancelarEdicionGasto(){ editGastoIndex=-1; document.getElementById('gastoMonto').value=''; document.getElementById('gastoManual').value=''; document.getElementById('gastoTipo').value='Fardo de 12 sodas'; document.getElementById('btnGuardarGasto').innerText='+ GUARDAR GASTO'; document.getElementById('btnCancelarGasto').style.display='none'; document.getElementById('txtEditandoGasto').style.display='none'; document.getElementById('cardGasto').classList.remove('editando'); cambioGasto(); }
-function editarGasto(i){
-  let g=gastos[i]; editGastoIndex=i;
-  if(GASTOS_PRECIOS.hasOwnProperty(g.nombre)){ document.getElementById('gastoTipo').value=g.nombre; }
-  else if(g.nombre=='Alimentación'){ document.getElementById('gastoTipo').value='Alimentación'; }
-  else { document.getElementById('gastoTipo').value='Otro'; document.getElementById('gastoManual').value=g.nombre; }
-  cambioGasto(); document.getElementById('gastoMonto').value=g.monto.toFixed(2);
-  document.getElementById('btnGuardarGasto').innerText='💾 GUARDAR CORRECCIÓN'; document.getElementById('btnCancelarGasto').style.display='block'; document.getElementById('txtEditandoGasto').style.display='inline'; document.getElementById('cardGasto').classList.add('editando');
-  document.getElementById('cardGasto').scrollIntoView({behavior:'smooth'});
+function verHistorico(){
+let hist=JSON.parse(localStorage.getItem('mr_historico')||'[]');
+let c=document.getElementById('listaHistorico');
+if(hist.length==0){c.innerHTML='<p>Aún no hay días cerrados.</p>';return;}
+c.innerHTML='';
+hist.forEach((h,i)=>{
+let det=`<div style="font-size:13px;color:#555">`;
+h.detalleVentas.forEach(v=>{det+=`${v.cant} x ${v.prod}<br>`;});
+h.detalleGastos.forEach(g=>{det+=`Gasto: ${g.desc} $${g.monto}<br>`;});
+det+='</div>';
+c.innerHTML+=`<div class="dia"><b>${h.fecha}</b><br>Ventas: $${h.ventas.toFixed(2)} | Gastos: $${h.gastos.toFixed(2)} | <b>Ganancia: $${h.ganancia.toFixed(2)}</b>${det}</div>`;
+});
 }
-function borrarGasto(i){ if(confirm('¿Borrar este gasto? '+gastos[i].nombre+' $'+gastos[i].monto.toFixed(2))){ gastos.splice(i,1); localStorage.setItem('gastos_v3',JSON.stringify(gastos)); mostrar(); } }
-function mostrar(){
-  document.getElementById('fechaHoy').innerText=new Date().toLocaleDateString('es-SV',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  let lista=document.getElementById('lista'); lista.innerHTML='';
-  let total=0; let cobro={Efectivo:0,Tarjeta:0,Transferencia:0}; let porProd={};
-  ventas.forEach((v,i)=>{total+=v.total; cobro[v.pago]+=v.total; if(!porProd[v.prod]) porProd[v.prod]={cant:0,total:0}; porProd[v.prod].cant+=v.cant; porProd[v.prod].total+=v.total; lista.innerHTML+='<div class="item"><div style="display:flex;justify-content:space-between"><span>'+v.prod+' ('+v.cant+') <br><span class="small">'+v.fechaHora+' - '+v.pago+'</span></span><b>$'+v.total.toFixed(2)+'</b></div><div><button class="mini btn-edit" onclick="editarVenta('+i+')">✏️ Editar</button><button class="mini btn-del" onclick="borrarVenta('+i+')">🗑️ Borrar</button></div></div>';});
-  let totalGastos=0; let lg=document.getElementById('listaGastos'); lg.innerHTML='';
-  gastos.forEach((g,i)=>{totalGastos+=g.monto; lg.innerHTML+='<div class="item"><div style="display:flex;justify-content:space-between"><span>💸 '+g.nombre+'</span><b style="color:#B91C1C">- $'+g.monto.toFixed(2)+'</b></div><div><button class="mini btn-edit" onclick="editarGasto('+i+')">✏️ Editar</button><button class="mini btn-del" onclick="borrarGasto('+i+')">🗑️ Borrar</button></div></div>';});
-  let efectivoQuedo=cobro.Efectivo - totalGastos;
-  document.getElementById('totalDia').innerText='$'+total.toFixed(2);
-  document.getElementById('totalGastosTxt').innerText='$'+totalGastos.toFixed(2);
-  document.getElementById('cobro').innerHTML='Cobro - Efectivo: $'+cobro.Efectivo.toFixed(2)+' | Tarjeta: $'+cobro.Tarjeta.toFixed(2)+' | Transferencia: $'+cobro.Transferencia.toFixed(2);
-  document.getElementById('efectivoQuedo').innerHTML='EFECTIVO QUE QUEDO<br>$'+efectivoQuedo.toFixed(2)+'<br><span style="font-size:13px;font-weight:normal">Efectivo $'+cobro.Efectivo.toFixed(2)+' - Gastos $'+totalGastos.toFixed(2)+'</span>';
-  window._resumen={porProd,total,cobro,gastos,totalGastos,efectivoQuedo};
+function mostrar(v){
+document.getElementById('vistaHoy').classList.toggle('oculto',v!=='hoy');
+document.getElementById('vistaHist').classList.toggle('oculto',v!=='hist');
+document.getElementById('tabHoy').classList.toggle('activo',v==='hoy');
+document.getElementById('tabHist').classList.toggle('activo',v==='hist');
+if(v==='hist')verHistorico();
 }
-function verReporte(){
-  if(ventas.length==0 && gastos.length==0){alert('No hay nada hoy');return;}
-  let r=window._resumen; let html='';
-  html+='<div style="background:#D61B78;color:#fff;padding:20px;border-radius:16px;text-align:center"><img src="logo.png" style="width:130px;border-radius:15px"><h2 style="margin:5px 0 0">MR. CHOCO</h2><p>REPORTE DE VENTAS - '+new Date().toLocaleDateString('es-SV',{day:'numeric',month:'long',year:'numeric'})+'</p></div>';
-  html+='<div style="background:#fff;padding:16px;border-radius:16px;margin-top:10px"><b>VENTA DEL DIA</b><hr>';
-  for(let k in r.porProd){html+='<div style="display:flex;justify-content:space-between"><span>'+k+' ('+r.porProd[k].cant+')</span><b>$'+r.porProd[k].total.toFixed(2)+'</b></div>';}
-  html+='<hr><div style="display:flex;justify-content:space-between;font-size:20px"><b>Monto Vendido</b><b style="color:#D61B78">$'+r.total.toFixed(2)+'</b></div></div>';
-  html+='<div style="background:#FFEAF4;padding:16px;border-radius:16px;margin-top:10px"><b>COBRO</b><br>Efectivo: $'+r.cobro.Efectivo.toFixed(2)+'<br>Tarjeta: $'+r.cobro.Tarjeta.toFixed(2)+'<br>Transferencia: $'+r.cobro.Transferencia.toFixed(2)+'</div>';
-  html+='<div style="background:#fff;padding:16px;border-radius:16px;margin-top:10px"><b style="color:#B91C1C">GASTOS DEL DIA</b><hr>';
-  if(r.gastos.length==0) html+='Sin gastos';
-  r.gastos.forEach(g=>{html+='<div style="display:flex;justify-content:space-between"><span>'+g.nombre+'</span><b style="color:#B91C1C">- $'+g.monto.toFixed(2)+'</b></div>';});
-  html+='<hr><div style="display:flex;justify-content:space-between"><b>Total Gastos</b><b style="color:#B91C1C">$'+r.totalGastos.toFixed(2)+'</b></div></div>';
-  html+='<div style="background:#3B1E12;color:#fff;padding:16px;border-radius:16px;margin-top:10px;text-align:center"><b>EFECTIVO QUE QUEDO</b><br><span style="font-size:32px">$'+r.efectivoQuedo.toFixed(2)+'</span><br><span style="font-size:13px">$'+r.cobro.Efectivo.toFixed(2)+' - $'+r.totalGastos.toFixed(2)+' gastos</span></div>';
-  document.getElementById('reporteCaptura').innerHTML=html;
-  let div=document.getElementById('reporte'); div.style.display='block'; div.scrollIntoView();
-}
-function nombreArchivo(ext){ let f=new Date(); return 'MrChoco-'+f.getFullYear()+'-'+(f.getMonth()+1)+'-'+f.getDate()+'.'+ext; }
-async function descargarImagen(){
-  let el=document.getElementById('reporteCaptura');
-  let canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#FFF7ED'});
-  let a=document.createElement('a'); a.download=nombreArchivo('png'); a.href=canvas.toDataURL('image/png'); a.click();
-}
-async function descargarPDF(){
-  let el=document.getElementById('reporteCaptura');
-  let canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#FFF7ED'});
-  let img=canvas.toDataURL('image/png');
-  const { jsPDF }=window.jspdf;
-  let pdf=new jsPDF('p','mm','a4');
-  let w=190; let h=(canvas.height* w)/canvas.width;
-  pdf.addImage(img,'PNG',10,10,w,h);
-  pdf.save(nombreArchivo('pdf'));
-}
-async function compartirReporte(){
-  let el=document.getElementById('reporteCaptura');
-  let canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#FFF7ED'});
-  canvas.toBlob(async (blob)=>{
-    let file=new File([blob], nombreArchivo('png'), {type:'image/png'});
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      try{ await navigator.share({files:[file], title:'Reporte Mr. Choco', text:'Reporte de ventas Mr. Choco'}); }catch(e){ descargarImagen(); }
-    } else {
-      descargarImagen();
-      alert('Tu celular no permite compartir directo, ya te descargué la imagen, ahora la puedes mandar por WhatsApp 📤');
-    }
-  },'image/png');
-}
-function borrarDia(){if(confirm('¿Cerrar día y borrar ventas y gastos?')){ventas=[];gastos=[];localStorage.removeItem('ventas_v3');localStorage.removeItem('gastos_v3');mostrar();document.getElementById('reporte').style.display='none';}}
-cambioGasto(); mostrar();
+render();
 </script>
 </body>
 </html>
