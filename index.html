@@ -109,19 +109,14 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 <option value="Pinchos|2.50">Pinchos - $2.50</option>
 <option value="Mangoneada|2.50">Mangoneada - $2.50</option>
 <option value="Mango nieve|4.00">Mango nieve - $4.00</option>
-<option value="Fresas con crema|5.00">Fresas con crema - $5.00</option>
+<option value="Fresas con crema Mediana|3.00">Fresas con crema Mediana - $3.00</option>
+<option value="Fresas con crema Grande|5.00">Fresas con crema Grande - $5.00</option>
 <option value="Taro con buba|5.00">Taro con buba - $5.00</option>
 <option value="Minuta especial|4.00">Minuta especial - $4.00</option>
 <option value="Minuta tradicional|3.00">Minuta tradicional - $3.00</option>
-<option value="Choco Fresa Clásica|3.50">Choco Fresa Clásica - $3.50</option>
-<option value="Choco Fresa Premium|5.00">Choco Fresa Premium - $5.00</option>
-<option value="Choco Banano|2.50">Choco Banano - $2.50</option>
-<option value="Choco Uva|3.00">Choco Uva - $3.00</option>
-<option value="Choco Mix|4.50">Choco Mix - $4.50</option>
-<option value="Vaso de Fresas|4.00">Vaso de Fresas - $4.00</option>
 </select>
 <label>Precio $</label>
-<input type="number" id="precio" step="0.01" readonly>
+<input type="number" id="precio" step="0.01">
 <label>Cantidad</label>
 <input type="number" id="cantidad" value="1" min="1" oninput="calcTotal()">
 <label>¿Cómo pagó?</label>
@@ -205,7 +200,7 @@ function ponerGasto(){
   } else {
     document.getElementById('manualBox').style.display='none';
     document.getElementById('gastoMonto').value = p[1];
-    document.getElementById('gastoMonto').readOnly=true;
+    document.getElementById('gastoMonto').readOnly=false;
   }
 }
 function guardarVenta(){
@@ -287,12 +282,14 @@ function actualizar(){
   let lv = document.getElementById('listaVentas');
   lv.innerHTML = vDia.length==0 ? '<p style="color:#999;text-align:center">Sin ventas en este periodo</p>' : '';
   vDia.slice().reverse().forEach(v=>{
-    lv.innerHTML += `<div class="fila"><div><b>${v.nombre} x${v.cant}</b><small>${v.fecha} - ${v.hora}</small></div><div style="text-align:right"><b>$${v.total.toFixed(2)}</b><br><span class="badge ${v.pago=='Transferencia'?'trans':v.pago=='Tarjeta'?'tarj':''}">${v.pago}</span></div></div>`;
+let idxV = ventas.indexOf(v);
+lv.innerHTML += `<div class="fila"><div><b>${v.nombre} x${v.cant}</b><small>${v.fecha} - ${v.hora}</small></div><div style="text-align:right"><b>$${v.total.toFixed(2)}</b><br><span class="badge ${v.pago=='Transferencia'?'trans':v.pago=='Tarjeta'?'tarj':''}">${v.pago}</span><br><button onclick="editarVenta(${idxV})" style="width:auto;padding:4px 8px;font-size:12px;margin-top:4px;background:#fff3cd">✏️ Editar</button> <button onclick="borrarVentaUno(${idxV})" style="width:auto;padding:4px 8px;font-size:12px;margin-top:4px;background:#ffd6d6">🗑️ Borrar</button></div></div>`;
   });
   let lg = document.getElementById('listaGastos');
   lg.innerHTML = gDia.length==0 ? '<p style="color:#999;text-align:center">Sin gastos en este periodo</p>' : '';
   gDia.slice().reverse().forEach(g=>{
-    lg.innerHTML += `<div class="fila"><div><b>${g.nombre}</b><small>${g.fecha} - ${g.hora}</small></div><div style="text-align:right"><b>-$${g.monto.toFixed(2)}</b><br><span class="badge gasto">Gasto</span></div></div>`;
+let idxG = gastos.indexOf(g);
+lg.innerHTML += `<div class="fila"><div><b>${g.nombre}</b><small>${g.fecha} - ${g.hora}</small></div><div style="text-align:right"><b>-$${g.monto.toFixed(2)}</b><br><span class="badge gasto">Gasto</span><br><button onclick="editarGasto(${idxG})" style="width:auto;padding:4px 8px;font-size:12px;margin-top:4px;background:#fff3cd">✏️ Editar</button> <button onclick="borrarGastoUno(${idxG})" style="width:auto;padding:4px 8px;font-size:12px;margin-top:4px;background:#ffd6d6">🗑️ Borrar</button></div></div>`;
   });
 }
 function borrarVentas(){
@@ -322,6 +319,40 @@ function descargarExcel(){
   gDia.forEach(g=>{csv+=`${g.fecha},${g.hora},${g.nombre},${g.monto}\n`;});
   csv+=`\nTotal Ventas,${vDia.reduce((s,v)=>s+v.total,0)}\nTotal Gastos,${gDia.reduce((s,g)=>s+g.monto,0)}\nEfectivo en Caja,${vDia.filter(v=>v.pago=='Efectivo').reduce((s,v)=>s+v.total,0)-gDia.reduce((s,g)=>s+g.monto,0)}\nGanancia Neta,${vDia.reduce((s,v)=>s+v.total,0)-gDia.reduce((s,g)=>s+g.monto,0)}\n`;
   let blob=new Blob([csv],{type:'text/csv'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='reporte-'+vista+'-'+f+'.csv'; a.click();
+}
+function borrarVentaUno(i){
+  if(confirm('¿Borrar solo esta venta?')){
+    ventas.splice(i,1);
+    localStorage.setItem('ventas',JSON.stringify(ventas));
+    actualizar();
+  }
+}
+function borrarGastoUno(i){
+  if(confirm('¿Borrar solo este gasto?')){
+    gastos.splice(i,1);
+    localStorage.setItem('gastos',JSON.stringify(gastos));
+    actualizar();
+  }
+}
+function editarVenta(i){
+  let v = ventas[i];
+  let nuevoCant = prompt('Cantidad de '+v.nombre, v.cant);
+  if(nuevoCant==null) return;
+  let nuevoPrecio = prompt('Precio de '+v.nombre, v.precio);
+  if(nuevoPrecio==null) return;
+  v.cant = parseInt(nuevoCant)||1;
+  v.precio = parseFloat(nuevoPrecio)||0;
+  v.total = v.cant * v.precio;
+  localStorage.setItem('ventas',JSON.stringify(ventas));
+  actualizar();
+}
+function editarGasto(i){
+  let g = gastos[i];
+  let nuevoMonto = prompt('Nuevo monto de '+g.nombre, g.monto);
+  if(nuevoMonto==null) return;
+  g.monto = parseFloat(nuevoMonto)||0;
+  localStorage.setItem('gastos',JSON.stringify(gastos));
+  actualizar();
 }
 actualizar();
 </script>
