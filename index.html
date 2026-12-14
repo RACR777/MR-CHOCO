@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mr. Choco - Ventas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#ffe4ef;margin:0;padding:12px;padding-bottom:80px}
@@ -15,9 +17,11 @@ h1{text-align:center;color:#d63384;margin:5px 0 2px;font-size:24px}
 h2{color:#d63384;font-size:17px;margin:0 0 10px}
 label{font-size:13px;color:#555;display:block;margin-top:8px}
 select,input{width:100%;padding:11px;border:1.5px solid #ffc2d9;border-radius:10px;font-size:16px;margin-top:4px;background:#fff5f8}
-button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:12px}
+button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:8px}
 .btn-rosa{background:#ff4d9d;color:white}
+.btn-cafe{background:#5b2a1a;color:white}
 .btn-gris{background:#f1f1f1;color:#333}
+.btn-verde{background:#25D366;color:white}
 .total-box{background:#fff0f6;border:2px dashed #ff4d9d;border-radius:10px;padding:10px;text-align:center;font-size:20px;font-weight:bold;color:#d63384;margin-top:10px}
 .resumen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mini{background:#fff5f8;border-radius:12px;padding:10px;text-align:center}
@@ -30,32 +34,59 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 .fila small{color:#888;display:block;font-size:11px}
 .badge{font-size:11px;padding:3px 8px;border-radius:20px;background:#e8f5e9;color:#0a8a4a}
 .badge.trans{background:#e3f2fd;color:#1565c0}
+.badge.tarj{background:#fff3e0;color:#ef6c00}
 .badge.gasto{background:#ffebee;color:#c62828}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1;background:white;color:#d63384;border:2px solid #ffc2d9}
 .tabs button.activo{background:#ff4d9d;color:white;border-color:#ff4d9d}
+.tabs2{display:flex;gap:6px;margin-bottom:10px}
+.tabs2 button{flex:1;background:#fff;color:#555;border:1px solid #ddd;padding:9px;font-size:13px}
+.tabs2 button.activo{background:#5b2a1a;color:white}
 </style>
 </head>
 <body>
 
-<div class="header">
-<img src="logo.png">
-<h1>Mr. Choco - Ventas</h1>
-</div>
+<div class="header"><img src="logo.png"><h1>Mr. Choco - Ventas</h1></div>
 <div class="sub" id="fechaHoy"></div>
 
+<div class="tabs2">
+<button id="btnDiario" class="activo" onclick="cambiarVista('diario')">📅 Diario</button>
+<button id="btnSemanal" onclick="cambiarVista('semanal')">📆 Semanal</button>
+<button id="btnMensual" onclick="cambiarVista('mensual')">🗓️ Mensual</button>
+</div>
+
+<div id="captura">
 <div class="card">
-<h2>📊 Resumen del Día</h2>
-<label>Ver día:</label>
+<h2>📊 <span id="tituloResumen">Resumen del Día</span></h2>
+<label>Elige fecha:</label>
 <input type="date" id="filtroFecha">
+<div id="rangoTexto" style="font-size:12px;color:#888;text-align:center;margin:6px 0"></div>
 <div class="resumen" style="margin-top:8px">
 <div class="mini verde"><small>Total Ventas</small><b id="rVentas">$0.00</b></div>
 <div class="mini rojo"><small>Total Gastos</small><b id="rGastos">$0.00</b></div>
 <div class="mini"><small>Ventas Efectivo</small><b id="rEfectivo">$0.00</b></div>
 <div class="mini"><small>Ventas Transferencia</small><b id="rTrans">$0.00</b></div>
+<div class="mini"><small>Ventas Tarjeta</small><b id="rTarjeta">$0.00</b></div>
+<div class="mini"><small>Cant. Ventas</small><b id="rCant">0</b></div>
 </div>
 <div class="mini rosa" style="margin-top:8px"><small>💰 EFECTIVO QUE DEBE QUEDAR EN CAJA</small><b id="rCaja">$0.00</b><small id="rNeto" style="color:#666"></small></div>
 <p style="font-size:11px;color:#888;text-align:center;margin:6px 0 0">Efectivo en caja = Ventas en Efectivo - Gastos<br>Ganancia neta = Ventas Totales - Gastos</p>
+</div>
+
+<div class="card">
+<h2>📦 Detalle por Producto</h2>
+<div id="listaPorProducto"></div>
+</div>
+
+<div class="card">
+<h2>📋 Detalle - Ventas</h2>
+<div id="listaVentas"></div>
+</div>
+
+<div class="card">
+<h2>📋 Detalle - Gastos</h2>
+<div id="listaGastos"></div>
+</div>
 </div>
 
 <div class="tabs">
@@ -65,77 +96,87 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 
 <div class="card" id="boxVenta">
 <h2>🛍️ Nueva Venta</h2>
-<label>Producto</label>
+<label>Producto - con precio</label>
 <select id="producto" onchange="ponerPrecio()">
 <option value="">-- Elige producto --</option>
-<option value="Agua|1.50">Agua</option>
-<option value="Soda|2.00">Soda</option>
-<option value="Flan|2.50">Flan</option>
-<option value="Gelatina|2.50">Gelatina</option>
-<option value="Chamoyada|4.50">Chamoyada</option>
-<option value="Frozen|4.00">Frozen</option>
-<option value="Chocobananos|2.00">Chocobananos</option>
-<option value="Pinchos|2.50">Pinchos</option>
-<option value="Mangoneada|2.50">Mangoneada</option>
-<option value="Mango nieve|4.00">Mango nieve</option>
-<option value="Fresas con crema|5.00">Fresas con crema</option>
-<option value="Taro con buba|5.00">Taro con buba</option>
-<option value="Minuta especial|4.00">Minuta especial</option>
-<option value="Minuta tradicional|3.00">Minuta tradicional</option>
+<option value="Agua|1.50">Agua - $1.50</option>
+<option value="Soda|2.00">Soda - $2.00</option>
+<option value="Flan|2.50">Flan - $2.50</option>
+<option value="Gelatina|2.50">Gelatina - $2.50</option>
+<option value="Chamoyada|4.50">Chamoyada - $4.50</option>
+<option value="Frozen|4.00">Frozen - $4.00</option>
+<option value="Chocobananos|2.00">Chocobananos - $2.00</option>
+<option value="Pinchos|2.50">Pinchos - $2.50</option>
+<option value="Mangoneada|2.50">Mangoneada - $2.50</option>
+<option value="Mango nieve|4.00">Mango nieve - $4.00</option>
+<option value="Fresas con crema|5.00">Fresas con crema - $5.00</option>
+<option value="Taro con buba|5.00">Taro con buba - $5.00</option>
+<option value="Minuta especial|4.00">Minuta especial - $4.00</option>
+<option value="Minuta tradicional|3.00">Minuta tradicional - $3.00</option>
+<option value="Choco Fresa Clásica|3.50">Choco Fresa Clásica - $3.50</option>
+<option value="Choco Fresa Premium|5.00">Choco Fresa Premium - $5.00</option>
+<option value="Choco Banano|2.50">Choco Banano - $2.50</option>
+<option value="Choco Uva|3.00">Choco Uva - $3.00</option>
+<option value="Choco Mix|4.50">Choco Mix - $4.50</option>
+<option value="Vaso de Fresas|4.00">Vaso de Fresas - $4.00</option>
 </select>
 <label>Precio $</label>
 <input type="number" id="precio" step="0.01" readonly>
 <label>Cantidad</label>
 <input type="number" id="cantidad" value="1" min="1" oninput="calcTotal()">
 <label>¿Cómo pagó?</label>
-<select id="pago"><option value="Efectivo">1. Efectivo</option><option value="Transferencia">2. Transferencia</option></select>
+<select id="pago"><option value="Efectivo">1. Efectivo</option><option value="Transferencia">2. Transferencia</option><option value="Tarjeta">3. Tarjeta</option></select>
 <div class="total-box">Total: $<span id="totalVenta">0.00</span></div>
 <button class="btn-rosa" onclick="guardarVenta()">💾 Guardar Venta</button>
 </div>
 
 <div class="card" id="boxGasto" style="display:none">
 <h2>💸 Nuevo Gasto</h2>
-<label>Gasto</label>
+<label>Gasto - con precio</label>
 <select id="gastoTipo" onchange="ponerGasto()">
 <option value="">-- Elige gasto --</option>
-<option value="Fardo de 12 sodas|12.00">Fardo de 12 sodas</option>
-<option value="Fardo de 24 sodas|24.00">Fardo de 24 sodas</option>
-<option value="50 libras de Hielo|7.50">50 libras de Hielo</option>
-<option value="MANUAL|0">Otro / Manual</option>
+<option value="Fardo de 12 sodas|12.00">Fardo de 12 sodas - $12.00</option>
+<option value="Fardo de 24 sodas|24.00">Fardo de 24 sodas - $24.00</option>
+<option value="50 libras de Hielo|7.50">50 libras de Hielo - $7.50</option>
+<option value="ALIMENTOS|0">Alimentos - Precio Manual</option>
+<option value="MANUAL|0">Otros / Manual - Precio Manual</option>
 </select>
 <div id="manualBox" style="display:none">
 <label>Describe el gasto</label>
-<input type="text" id="gastoManual" placeholder="Ej: Vasos, cucharas...">
+<input type="text" id="gastoManual" placeholder="Ej: Fresas, Chocolate, Vasos, Leche...">
 </div>
 <label>Monto $</label>
 <input type="number" id="gastoMonto" step="0.01">
-<button class="btn-rosa" style="background:#ff7a5c" onclick="guardarGasto()">💾 Guardar Gasto</button>
+<button class="btn-cafe" onclick="guardarGasto()">💾 Guardar Gasto</button>
 </div>
 
 <div class="card">
-<h2>📦 Detalle por Producto del Día</h2>
-<div id="listaPorProducto"></div>
+<h2>⬇️ Descargar Reporte</h2>
+<button class="btn-gris" onclick="descargarImagen()">🖼️ Descargar en Imagen</button>
+<button class="btn-gris" onclick="descargarPDF()">📄 Descargar en PDF</button>
+<button class="btn-verde" onclick="descargarExcel()">📊 Descargar en Excel</button>
+<div style="display:flex;gap:8px">
+<button class="btn-gris" style="flex:1" onclick="borrarVentas()">Borrar ventas</button>
+<button class="btn-gris" style="flex:1" onclick="borrarGastos()">Borrar gastos</button>
 </div>
-
-<div class="card">
-<h2>📋 Detalle - Ventas por Fecha y Hora</h2>
-<div id="listaVentas"></div>
-<div style="text-align:center;margin-top:10px"><button class="btn-gris" style="width:auto;padding:8px 16px" onclick="borrarVentas()">Borrar ventas del día</button></div>
-</div>
-
-<div class="card">
-<h2>📋 Detalle - Gastos por Fecha y Hora</h2>
-<div id="listaGastos"></div>
-<div style="text-align:center;margin-top:10px"><button class="btn-gris" style="width:auto;padding:8px 16px" onclick="borrarGastos()">Borrar gastos del día</button></div>
 </div>
 
 <script>
 let ventas = JSON.parse(localStorage.getItem('ventas')||'[]');
 let gastos = JSON.parse(localStorage.getItem('gastos')||'[]');
+let vista = 'diario';
 let hoy = new Date().toISOString().slice(0,10);
 document.getElementById('filtroFecha').value = hoy;
 document.getElementById('fechaHoy').textContent = new Date().toLocaleDateString('es-SV',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 document.getElementById('filtroFecha').addEventListener('change', actualizar);
+function cambiarVista(v){
+  vista=v;
+  document.getElementById('btnDiario').className = v=='diario'?'activo':'';
+  document.getElementById('btnSemanal').className = v=='semanal'?'activo':'';
+  document.getElementById('btnMensual').className = v=='mensual'?'activo':'';
+  document.getElementById('tituloResumen').textContent = v=='diario'?'Resumen del Día':v=='semanal'?'Resumen Semanal':'Resumen Mensual';
+  actualizar();
+}
 function mostrar(t){
   document.getElementById('boxVenta').style.display = t=='venta'?'block':'none';
   document.getElementById('boxGasto').style.display = t=='gasto'?'block':'none';
@@ -145,8 +186,7 @@ function mostrar(t){
 function ponerPrecio(){
   let v = document.getElementById('producto').value;
   if(!v) return;
-  let p = v.split('|');
-  document.getElementById('precio').value = p[1];
+  document.getElementById('precio').value = v.split('|')[1];
   calcTotal();
 }
 function calcTotal(){
@@ -158,7 +198,7 @@ function ponerGasto(){
   let v = document.getElementById('gastoTipo').value;
   if(!v) return;
   let p = v.split('|');
-  if(p[0]=='MANUAL'){
+  if(p[0]=='MANUAL' || p[0]=='ALIMENTOS'){
     document.getElementById('manualBox').style.display='block';
     document.getElementById('gastoMonto').value='';
     document.getElementById('gastoMonto').readOnly=false;
@@ -179,76 +219,109 @@ function guardarVenta(){
   let ahora = new Date();
   ventas.push({nombre,precio,cant,pago,total,fecha:ahora.toISOString().slice(0,10),hora:ahora.toLocaleTimeString('es-SV',{hour:'2-digit',minute:'2-digit'}),fechaHora:ahora.toLocaleString('es-SV')});
   localStorage.setItem('ventas',JSON.stringify(ventas));
-  document.getElementById('cantidad').value=1;
-  document.getElementById('producto').value='';
-  document.getElementById('precio').value='';
-  document.getElementById('totalVenta').textContent='0.00';
-  actualizar();
-  alert('✅ Venta guardada: '+nombre+' x'+cant+' = $'+total.toFixed(2)+' ('+pago+')');
+  document.getElementById('cantidad').value=1;document.getElementById('producto').value='';document.getElementById('precio').value='';document.getElementById('totalVenta').textContent='0.00';
+  actualizar();alert('✅ Venta guardada: '+nombre+' x'+cant+' = $'+total.toFixed(2)+' ('+pago+')');
 }
 function guardarGasto(){
   let tipo = document.getElementById('gastoTipo').value;
   if(!tipo){alert('Elige un gasto');return;}
   let nombre = tipo.split('|')[0];
-  if(nombre=='MANUAL'){ nombre = document.getElementById('gastoManual').value || 'Otro / Manual'; }
+  if(nombre=='MANUAL'){ nombre = 'Otros - ' + (document.getElementById('gastoManual').value || 'Manual'); }
+  if(nombre=='ALIMENTOS'){ nombre = 'Alimentos - ' + (document.getElementById('gastoManual').value || 'Alimentos'); }
   let monto = parseFloat(document.getElementById('gastoMonto').value);
   if(!monto){alert('Pon el monto');return;}
   let ahora = new Date();
   gastos.push({nombre,monto,fecha:ahora.toISOString().slice(0,10),hora:ahora.toLocaleTimeString('es-SV',{hour:'2-digit',minute:'2-digit'}),fechaHora:ahora.toLocaleString('es-SV')});
   localStorage.setItem('gastos',JSON.stringify(gastos));
-  document.getElementById('gastoTipo').value='';
-  document.getElementById('gastoMonto').value='';
-  document.getElementById('gastoManual').value='';
-  document.getElementById('manualBox').style.display='none';
-  actualizar();
-  alert('✅ Gasto guardado: '+nombre+' = $'+monto.toFixed(2));
+  document.getElementById('gastoTipo').value='';document.getElementById('gastoMonto').value='';document.getElementById('gastoManual').value='';document.getElementById('manualBox').style.display='none';
+  actualizar();alert('✅ Gasto guardado: '+nombre+' = $'+monto.toFixed(2));
+}
+function getRango(fecha){
+  let d = new Date(fecha+'T12:00:00');
+  if(vista=='diario') return {inicio:fecha,fin:fecha, texto:'Día: '+fecha};
+  if(vista=='mensual'){
+    let inicio = fecha.slice(0,7)+'-01';
+    let fin = new Date(d.getFullYear(), d.getMonth()+1, 0).toISOString().slice(0,10);
+    return {inicio,fin, texto:'Mes: '+d.toLocaleDateString('es-SV',{month:'long',year:'numeric'})};
+  }
+  // semanal lunes a domingo
+  let dia = d.getDay(); let difLunes = dia==0?6:dia-1;
+  let lunes = new Date(d); lunes.setDate(d.getDate()-difLunes);
+  let domingo = new Date(lunes); domingo.setDate(lunes.getDate()+6);
+  let inicio = lunes.toISOString().slice(0,10);
+  let fin = domingo.toISOString().slice(0,10);
+  return {inicio,fin, texto:'Semana: '+inicio+' al '+fin};
 }
 function actualizar(){
   let f = document.getElementById('filtroFecha').value;
-  let vDia = ventas.filter(v=>v.fecha==f);
-  let gDia = gastos.filter(g=>g.fecha==f);
+  let rango = getRango(f);
+  document.getElementById('rangoTexto').textContent = rango.texto;
+  let vDia = ventas.filter(v=>v.fecha>=rango.inicio && v.fecha<=rango.fin);
+  let gDia = gastos.filter(g=>g.fecha>=rango.inicio && g.fecha<=rango.fin);
   let totV = vDia.reduce((s,v)=>s+v.total,0);
   let totG = gDia.reduce((s,g)=>s+g.monto,0);
   let ef = vDia.filter(v=>v.pago=='Efectivo').reduce((s,v)=>s+v.total,0);
   let tr = vDia.filter(v=>v.pago=='Transferencia').reduce((s,v)=>s+v.total,0);
+  let tj = vDia.filter(v=>v.pago=='Tarjeta').reduce((s,v)=>s+v.total,0);
   let caja = ef - totG;
   let neto = totV - totG;
   document.getElementById('rVentas').textContent='$'+totV.toFixed(2);
   document.getElementById('rGastos').textContent='$'+totG.toFixed(2);
   document.getElementById('rEfectivo').textContent='$'+ef.toFixed(2);
   document.getElementById('rTrans').textContent='$'+tr.toFixed(2);
+  document.getElementById('rTarjeta').textContent='$'+tj.toFixed(2);
+  document.getElementById('rCant').textContent=vDia.length;
   document.getElementById('rCaja').textContent='$'+caja.toFixed(2);
-  document.getElementById('rNeto').textContent='Ganancia neta del día: $'+neto.toFixed(2);
+  document.getElementById('rNeto').textContent='Ganancia neta: $'+neto.toFixed(2);
   let porProd = {};
   vDia.forEach(v=>{
     if(!porProd[v.nombre]) porProd[v.nombre]={cant:0,total:0,precio:v.precio};
-    porProd[v.nombre].cant += v.cant;
-    porProd[v.nombre].total += v.total;
+    porProd[v.nombre].cant += v.cant; porProd[v.nombre].total += v.total;
   });
   let lp = document.getElementById('listaPorProducto');
-  lp.innerHTML = Object.keys(porProd).length==0 ? '<p style="color:#999;text-align:center">Sin ventas este día</p>' : '';
+  lp.innerHTML = Object.keys(porProd).length==0 ? '<p style="color:#999;text-align:center">Sin ventas en este periodo</p>' : '';
   for(let k in porProd){
     let d = porProd[k];
     lp.innerHTML += `<div class="fila"><div><b>${k}</b><small>$${d.precio.toFixed(2)} c/u - ${d.cant} unidades</small></div><div style="text-align:right"><b>$${d.total.toFixed(2)}</b></div></div>`;
   }
   let lv = document.getElementById('listaVentas');
-  lv.innerHTML = vDia.length==0 ? '<p style="color:#999;text-align:center">Sin ventas este día</p>' : '';
+  lv.innerHTML = vDia.length==0 ? '<p style="color:#999;text-align:center">Sin ventas en este periodo</p>' : '';
   vDia.slice().reverse().forEach(v=>{
-    lv.innerHTML += `<div class="fila"><div><b>${v.nombre} x${v.cant}</b><small>${v.fecha} - ${v.hora}</small></div><div style="text-align:right"><b>$${v.total.toFixed(2)}</b><br><span class="badge ${v.pago=='Transferencia'?'trans':''}">${v.pago}</span></div></div>`;
+    lv.innerHTML += `<div class="fila"><div><b>${v.nombre} x${v.cant}</b><small>${v.fecha} - ${v.hora}</small></div><div style="text-align:right"><b>$${v.total.toFixed(2)}</b><br><span class="badge ${v.pago=='Transferencia'?'trans':v.pago=='Tarjeta'?'tarj':''}">${v.pago}</span></div></div>`;
   });
   let lg = document.getElementById('listaGastos');
-  lg.innerHTML = gDia.length==0 ? '<p style="color:#999;text-align:center">Sin gastos este día</p>' : '';
+  lg.innerHTML = gDia.length==0 ? '<p style="color:#999;text-align:center">Sin gastos en este periodo</p>' : '';
   gDia.slice().reverse().forEach(g=>{
     lg.innerHTML += `<div class="fila"><div><b>${g.nombre}</b><small>${g.fecha} - ${g.hora}</small></div><div style="text-align:right"><b>-$${g.monto.toFixed(2)}</b><br><span class="badge gasto">Gasto</span></div></div>`;
   });
 }
 function borrarVentas(){
   let f = document.getElementById('filtroFecha').value;
-  if(confirm('¿Borrar ventas del '+f+'?')){ventas=ventas.filter(v=>v.fecha!=f);localStorage.setItem('ventas',JSON.stringify(ventas));actualizar();}
+  if(confirm('¿Borrar ventas del periodo?')){let r=getRango(f);ventas=ventas.filter(v=>!(v.fecha>=r.inicio && v.fecha<=r.fin));localStorage.setItem('ventas',JSON.stringify(ventas));actualizar();}
 }
 function borrarGastos(){
   let f = document.getElementById('filtroFecha').value;
-  if(confirm('¿Borrar gastos del '+f+'?')){gastos=gastos.filter(g=>g.fecha!=f);localStorage.setItem('gastos',JSON.stringify(gastos));actualizar();}
+  if(confirm('¿Borrar gastos del periodo?')){let r=getRango(f);gastos=gastos.filter(g=>!(g.fecha>=r.inicio && g.fecha<=r.fin));localStorage.setItem('gastos',JSON.stringify(gastos));actualizar();}
+}
+function descargarImagen(){ html2canvas(document.getElementById('captura')).then(c=>{let a=document.createElement('a');a.download='reporte-mrchoco-'+vista+'.png';a.href=c.toDataURL();a.click();}); }
+async function descargarPDF(){
+  let canvas=await html2canvas(document.getElementById('captura'));
+  let img=canvas.toDataURL('image/png');
+  let {jsPDF}=window.jspdf; let pdf=new jsPDF('p','mm','a4');
+  let w=190; let h=canvas.height*190/canvas.width;
+  pdf.addImage(img,'PNG',10,10,w,h); pdf.save('reporte-mrchoco-'+vista+'.pdf');
+}
+function descargarExcel(){
+  let f=document.getElementById('filtroFecha').value; let r=getRango(f);
+  let vDia=ventas.filter(v=>v.fecha>=r.inicio && v.fecha<=r.fin);
+  let gDia=gastos.filter(g=>g.fecha>=r.inicio && g.fecha<=r.fin);
+  let csv="REPORTE MR. CHOCO - "+vista.toUpperCase()+" - "+r.texto+"\n\n";
+  csv+="VENTAS\nFecha,Hora,Producto,Cantidad,Precio,Total,Pago\n";
+  vDia.forEach(v=>{csv+=`${v.fecha},${v.hora},${v.nombre},${v.cant},${v.precio},${v.total},${v.pago}\n`;});
+  csv+="\nGASTOS\nFecha,Hora,Gasto,Monto\n";
+  gDia.forEach(g=>{csv+=`${g.fecha},${g.hora},${g.nombre},${g.monto}\n`;});
+  csv+=`\nTotal Ventas,${vDia.reduce((s,v)=>s+v.total,0)}\nTotal Gastos,${gDia.reduce((s,g)=>s+g.monto,0)}\nEfectivo en Caja,${vDia.filter(v=>v.pago=='Efectivo').reduce((s,v)=>s+v.total,0)-gDia.reduce((s,g)=>s+g.monto,0)}\nGanancia Neta,${vDia.reduce((s,v)=>s+v.total,0)-gDia.reduce((s,g)=>s+g.monto,0)}\n`;
+  let blob=new Blob([csv],{type:'text/csv'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='reporte-'+vista+'-'+f+'.csv'; a.click();
 }
 actualizar();
 </script>
