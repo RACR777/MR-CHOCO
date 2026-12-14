@@ -3,10 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mi Negocio - Ventas</title>
+<title>Mr. Choco - Ventas</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#ffe4ef;margin:0;padding:12px;padding-bottom:80px}
+.header{text-align:center}
+.header img{width:150px;border-radius:15px}
 h1{text-align:center;color:#d63384;margin:5px 0 2px;font-size:24px}
 .sub{text-align:center;color:#666;font-size:13px;margin-bottom:12px}
 .card{background:white;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -36,9 +38,9 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 </head>
 <body>
 
-<div style="text-align:center">
-<img src="logo.png" style="width:150px;border-radius:15px">
-<h1 style="color:#d63384;margin:5px 0">Mr. Choco - Ventas</h1>
+<div class="header">
+<img src="logo.png">
+<h1>Mr. Choco - Ventas</h1>
 </div>
 <div class="sub" id="fechaHoy"></div>
 
@@ -110,10 +112,8 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 <button class="btn-rosa" style="background:#ff7a5c" onclick="guardarGasto()">💾 Guardar Gasto</button>
 </div>
 
-<!-- DETALLE POR PRODUCTO -->
 <div class="card">
 <h2>📦 Detalle por Producto del Día</h2>
-<p style="font-size:12px;color:#888;margin:0 0 8px">Cuánto vendiste de cada producto, sumado</p>
 <div id="listaPorProducto"></div>
 </div>
 
@@ -219,8 +219,6 @@ function actualizar(){
   document.getElementById('rTrans').textContent='$'+tr.toFixed(2);
   document.getElementById('rCaja').textContent='$'+caja.toFixed(2);
   document.getElementById('rNeto').textContent='Ganancia neta del día: $'+neto.toFixed(2);
-
-  // DETALLE POR PRODUCTO - agrupado
   let porProd = {};
   vDia.forEach(v=>{
     if(!porProd[v.nombre]) porProd[v.nombre]={cant:0,total:0,precio:v.precio};
@@ -233,7 +231,6 @@ function actualizar(){
     let d = porProd[k];
     lp.innerHTML += `<div class="fila"><div><b>${k}</b><small>$${d.precio.toFixed(2)} c/u - ${d.cant} unidades</small></div><div style="text-align:right"><b>$${d.total.toFixed(2)}</b></div></div>`;
   }
-
   let lv = document.getElementById('listaVentas');
   lv.innerHTML = vDia.length==0 ? '<p style="color:#999;text-align:center">Sin ventas este día</p>' : '';
   vDia.slice().reverse().forEach(v=>{
