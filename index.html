@@ -45,16 +45,14 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 </style>
 </head>
 <body>
-
 <div class="header"><img src="logo.png"><h1>Mr. Choco - Ventas</h1></div>
 <div class="sub" id="fechaHoy"></div>
-
+<div id="estadoSync" style="text-align:center;font-size:12px;color:#888;margin-bottom:8px">🔄 Conectando a Google Sheets...</div>
 <div class="tabs2">
 <button id="btnDiario" class="activo" onclick="cambiarVista('diario')">📅 Diario</button>
 <button id="btnSemanal" onclick="cambiarVista('semanal')">📆 Semanal</button>
 <button id="btnMensual" onclick="cambiarVista('mensual')">🗓️ Mensual</button>
 </div>
-
 <div id="captura">
 <div class="card">
 <h2>📊 <span id="tituloResumen">Resumen del Día</span></h2>
@@ -72,28 +70,14 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 <div class="mini rosa" style="margin-top:8px"><small>💰 EFECTIVO QUE DEBE QUEDAR EN CAJA</small><b id="rCaja">$0.00</b><small id="rNeto" style="color:#666"></small></div>
 <p style="font-size:11px;color:#888;text-align:center;margin:6px 0 0">Efectivo en caja = Ventas en Efectivo - Gastos<br>Ganancia neta = Ventas Totales - Gastos</p>
 </div>
-
-<div class="card">
-<h2>📦 Detalle por Producto</h2>
-<div id="listaPorProducto"></div>
+<div class="card"><h2>📦 Detalle por Producto</h2><div id="listaPorProducto"></div></div>
+<div class="card"><h2>📋 Detalle - Ventas</h2><div id="listaVentas"></div></div>
+<div class="card"><h2>📋 Detalle - Gastos</h2><div id="listaGastos"></div></div>
 </div>
-
-<div class="card">
-<h2>📋 Detalle - Ventas</h2>
-<div id="listaVentas"></div>
-</div>
-
-<div class="card">
-<h2>📋 Detalle - Gastos</h2>
-<div id="listaGastos"></div>
-</div>
-</div>
-
 <div class="tabs">
 <button id="tabVenta" class="activo" onclick="mostrar('venta')">🛍️ Venta</button>
 <button id="tabGasto" onclick="mostrar('gasto')">💸 Gasto</button>
 </div>
-
 <div class="card" id="boxVenta">
 <h2>🛍️ Nueva Venta</h2>
 <label>Producto - con precio</label>
@@ -115,16 +99,12 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 <option value="Minuta especial|4.00">Minuta especial - $4.00</option>
 <option value="Minuta tradicional|3.00">Minuta tradicional - $3.00</option>
 </select>
-<label>Precio $</label>
-<input type="number" id="precio" step="0.01">
-<label>Cantidad</label>
-<input type="number" id="cantidad" value="1" min="1" oninput="calcTotal()">
-<label>¿Cómo pagó?</label>
-<select id="pago"><option value="Efectivo">1. Efectivo</option><option value="Transferencia">2. Transferencia</option><option value="Tarjeta">3. Tarjeta</option></select>
+<label>Precio $</label><input type="number" id="precio" step="0.01">
+<label>Cantidad</label><input type="number" id="cantidad" value="1" min="1" oninput="calcTotal()">
+<label>¿Cómo pagó?</label><select id="pago"><option value="Efectivo">1. Efectivo</option><option value="Transferencia">2. Transferencia</option><option value="Tarjeta">3. Tarjeta</option></select>
 <div class="total-box">Total: $<span id="totalVenta">0.00</span></div>
 <button class="btn-rosa" onclick="guardarVenta()">💾 Guardar Venta</button>
 </div>
-
 <div class="card" id="boxGasto" style="display:none">
 <h2>💸 Nuevo Gasto</h2>
 <label>Gasto - con precio</label>
@@ -136,15 +116,10 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 <option value="ALIMENTOS|0">Alimentos - Precio Manual</option>
 <option value="MANUAL|0">Otros / Manual - Precio Manual</option>
 </select>
-<div id="manualBox" style="display:none">
-<label>Describe el gasto</label>
-<input type="text" id="gastoManual" placeholder="Ej: Fresas, Chocolate, Vasos, Leche...">
-</div>
-<label>Monto $</label>
-<input type="number" id="gastoMonto" step="0.01">
+<div id="manualBox" style="display:none"><label>Describe el gasto</label><input type="text" id="gastoManual" placeholder="Ej: Fresas, Chocolate, Vasos, Leche..."></div>
+<label>Monto $</label><input type="number" id="gastoMonto" step="0.01">
 <button class="btn-cafe" onclick="guardarGasto()">💾 Guardar Gasto</button>
 </div>
-
 <div class="card">
 <h2>⬇️ Descargar Reporte</h2>
 <button class="btn-gris" onclick="descargarImagen()">🖼️ Descargar en Imagen</button>
@@ -154,9 +129,10 @@ button{width:100%;padding:13px;border:none;border-radius:12px;font-size:16px;fon
 <button class="btn-gris" style="flex:1" onclick="borrarVentas()">Borrar ventas</button>
 <button class="btn-gris" style="flex:1" onclick="borrarGastos()">Borrar gastos</button>
 </div>
+<button class="btn-gris" onclick="cargarDeSheets()">🔄 Sincronizar con Sheets</button>
 </div>
-
 <script>
+const URL_SHEETS = "PEGA_AQUI_TU_LINK";
 let ventas = JSON.parse(localStorage.getItem('ventas')||'[]');
 let gastos = JSON.parse(localStorage.getItem('gastos')||'[]');
 let vista = 'diario';
@@ -164,6 +140,31 @@ let hoy = new Date().toISOString().slice(0,10);
 document.getElementById('filtroFecha').value = hoy;
 document.getElementById('fechaHoy').textContent = new Date().toLocaleDateString('es-SV',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 document.getElementById('filtroFecha').addEventListener('change', actualizar);
+
+async function cargarDeSheets(){
+  if(!URL_SHEETS || URL_SHEETS.includes('PEGA_AQUI')){ document.getElementById('estadoSync').textContent='⚠️ Pega tu link de Google Sheets en el código para activar el histórico'; actualizar(); return; }
+  try{
+    let r = await fetch(URL_SHEETS);
+    let data = await r.json();
+    let vSheets = (data.ventas||[]).map(v=>({nombre:v.nombre,precio:Number(v.precio)||0,cant:Number(v.cant)||1,pago:v.pago||'Efectivo',total:Number(v.total)||0,fecha:String(v.fecha).slice(0,10),hora:v.hora||'',fechaHora:v.fecha+' '+v.hora,fila:v.fila}));
+    let gSheets = (data.gastos||[]).map(g=>({nombre:g.nombre,monto:Number(g.monto||g.total)||0,fecha:String(g.fecha).slice(0,10),hora:g.hora||'',fechaHora:g.fecha+' '+g.hora,fila:g.fila}));
+    if(vSheets.length>0 || gSheets.length>0){
+      ventas = vSheets; gastos = gSheets;
+      localStorage.setItem('ventas',JSON.stringify(ventas));
+      localStorage.setItem('gastos',JSON.stringify(gastos));
+    }
+    document.getElementById('estadoSync').textContent='✅ Conectado a Sheets - Histórico cargado: '+ventas.length+' ventas, '+gastos.length+' gastos';
+  }catch(e){ document.getElementById('estadoSync').textContent='📱 Sin internet - usando datos guardados en este celular'; }
+  actualizar();
+}
+async function guardarEnSheets(tipo, obj){
+  if(!URL_SHEETS || URL_SHEETS.includes('PEGA_AQUI')) return;
+  try{ await fetch(URL_SHEETS,{method:'POST',body:JSON.stringify({accion:'agregar',tipo:tipo,nombre:obj.nombre,cant:obj.cant||'',precio:obj.precio||'',total:obj.total||obj.monto,pago:obj.pago||'Gasto',fecha:obj.fecha,hora:obj.hora})}); }catch(e){}
+}
+async function borrarEnSheets(fila){
+  if(!fila || !URL_SHEETS || URL_SHEETS.includes('PEGA_AQUI')) return;
+  try{ await fetch(URL_SHEETS,{method:'POST',body:JSON.stringify({accion:'borrar',fila:fila})}); }catch(e){}
+}
 function cambiarVista(v){
   vista=v;
   document.getElementById('btnDiario').className = v=='diario'?'activo':'';
@@ -212,8 +213,10 @@ function guardarVenta(){
   let pago = document.getElementById('pago').value;
   let total = precio*cant;
   let ahora = new Date();
-  ventas.push({nombre,precio,cant,pago,total,fecha:ahora.toISOString().slice(0,10),hora:ahora.toLocaleTimeString('es-SV',{hour:'2-digit',minute:'2-digit'}),fechaHora:ahora.toLocaleString('es-SV')});
+  let obj={nombre,precio,cant,pago,total,fecha:ahora.toISOString().slice(0,10),hora:ahora.toLocaleTimeString('es-SV',{hour:'2-digit',minute:'2-digit'}),fechaHora:ahora.toLocaleString('es-SV')};
+  ventas.push(obj);
   localStorage.setItem('ventas',JSON.stringify(ventas));
+  guardarEnSheets('Venta', obj);
   document.getElementById('cantidad').value=1;document.getElementById('producto').value='';document.getElementById('precio').value='';document.getElementById('totalVenta').textContent='0.00';
   actualizar();alert('✅ Venta guardada: '+nombre+' x'+cant+' = $'+total.toFixed(2)+' ('+pago+')');
 }
@@ -226,8 +229,10 @@ function guardarGasto(){
   let monto = parseFloat(document.getElementById('gastoMonto').value);
   if(!monto){alert('Pon el monto');return;}
   let ahora = new Date();
-  gastos.push({nombre,monto,fecha:ahora.toISOString().slice(0,10),hora:ahora.toLocaleTimeString('es-SV',{hour:'2-digit',minute:'2-digit'}),fechaHora:ahora.toLocaleString('es-SV')});
+  let obj={nombre,monto,fecha:ahora.toISOString().slice(0,10),hora:ahora.toLocaleTimeString('es-SV',{hour:'2-digit',minute:'2-digit'}),fechaHora:ahora.toLocaleString('es-SV')};
+  gastos.push(obj);
   localStorage.setItem('gastos',JSON.stringify(gastos));
+  guardarEnSheets('Gasto', {nombre:obj.nombre,total:obj.monto,fecha:obj.fecha,hora:obj.hora});
   document.getElementById('gastoTipo').value='';document.getElementById('gastoMonto').value='';document.getElementById('gastoManual').value='';document.getElementById('manualBox').style.display='none';
   actualizar();alert('✅ Gasto guardado: '+nombre+' = $'+monto.toFixed(2));
 }
@@ -239,7 +244,6 @@ function getRango(fecha){
     let fin = new Date(d.getFullYear(), d.getMonth()+1, 0).toISOString().slice(0,10);
     return {inicio,fin, texto:'Mes: '+d.toLocaleDateString('es-SV',{month:'long',year:'numeric'})};
   }
-  // semanal lunes a domingo
   let dia = d.getDay(); let difLunes = dia==0?6:dia-1;
   let lunes = new Date(d); lunes.setDate(d.getDate()-difLunes);
   let domingo = new Date(lunes); domingo.setDate(lunes.getDate()+6);
@@ -294,11 +298,25 @@ lg.innerHTML += `<div class="fila"><div><b>${g.nombre}</b><small>${g.fecha} - ${
 }
 function borrarVentas(){
   let f = document.getElementById('filtroFecha').value;
-  if(confirm('¿Borrar ventas del periodo?')){let r=getRango(f);ventas=ventas.filter(v=>!(v.fecha>=r.inicio && v.fecha<=r.fin));localStorage.setItem('ventas',JSON.stringify(ventas));actualizar();}
+  if(confirm('¿Borrar ventas del periodo? También se borrarán en Sheets.')){
+    let r=getRango(f);
+    let aBorrar = ventas.filter(v=>v.fecha>=r.inicio && v.fecha<=r.fin);
+    aBorrar.forEach(v=>borrarEnSheets(v.fila));
+    ventas=ventas.filter(v=>!(v.fecha>=r.inicio && v.fecha<=r.fin));
+    localStorage.setItem('ventas',JSON.stringify(ventas)); actualizar();
+    setTimeout(cargarDeSheets, 800);
+  }
 }
 function borrarGastos(){
   let f = document.getElementById('filtroFecha').value;
-  if(confirm('¿Borrar gastos del periodo?')){let r=getRango(f);gastos=gastos.filter(g=>!(g.fecha>=r.inicio && g.fecha<=r.fin));localStorage.setItem('gastos',JSON.stringify(gastos));actualizar();}
+  if(confirm('¿Borrar gastos del periodo? También se borrarán en Sheets.')){
+    let r=getRango(f);
+    let aBorrar = gastos.filter(g=>g.fecha>=r.inicio && g.fecha<=r.fin);
+    aBorrar.forEach(g=>borrarEnSheets(g.fila));
+    gastos=gastos.filter(g=>!(g.fecha>=r.inicio && g.fecha<=r.fin));
+    localStorage.setItem('gastos',JSON.stringify(gastos)); actualizar();
+    setTimeout(cargarDeSheets, 800);
+  }
 }
 function descargarImagen(){ html2canvas(document.getElementById('captura')).then(c=>{let a=document.createElement('a');a.download='reporte-mrchoco-'+vista+'.png';a.href=c.toDataURL();a.click();}); }
 async function descargarPDF(){
@@ -322,16 +340,20 @@ function descargarExcel(){
 }
 function borrarVentaUno(i){
   if(confirm('¿Borrar solo esta venta?')){
+    let f = ventas[i] ? ventas[i].fila : null;
     ventas.splice(i,1);
     localStorage.setItem('ventas',JSON.stringify(ventas));
-    actualizar();
+    borrarEnSheets(f);
+    actualizar(); setTimeout(cargarDeSheets, 800);
   }
 }
 function borrarGastoUno(i){
   if(confirm('¿Borrar solo este gasto?')){
+    let f = gastos[i] ? gastos[i].fila : null;
     gastos.splice(i,1);
     localStorage.setItem('gastos',JSON.stringify(gastos));
-    actualizar();
+    borrarEnSheets(f);
+    actualizar(); setTimeout(cargarDeSheets, 800);
   }
 }
 function editarVenta(i){
@@ -340,21 +362,25 @@ function editarVenta(i){
   if(nuevoCant==null) return;
   let nuevoPrecio = prompt('Precio de '+v.nombre, v.precio);
   if(nuevoPrecio==null) return;
+  let filaOld = v.fila;
   v.cant = parseInt(nuevoCant)||1;
   v.precio = parseFloat(nuevoPrecio)||0;
   v.total = v.cant * v.precio;
   localStorage.setItem('ventas',JSON.stringify(ventas));
+  if(filaOld){ borrarEnSheets(filaOld); setTimeout(()=>guardarEnSheets('Venta', v), 500); }
   actualizar();
 }
 function editarGasto(i){
   let g = gastos[i];
   let nuevoMonto = prompt('Nuevo monto de '+g.nombre, g.monto);
   if(nuevoMonto==null) return;
+  let filaOld = g.fila;
   g.monto = parseFloat(nuevoMonto)||0;
   localStorage.setItem('gastos',JSON.stringify(gastos));
+  if(filaOld){ borrarEnSheets(filaOld); setTimeout(()=>guardarEnSheets('Gasto', {nombre:g.nombre,total:g.monto,fecha:g.fecha,hora:g.hora}), 500); }
   actualizar();
 }
-actualizar();
+cargarDeSheets();
 </script>
 </body>
 </html>
